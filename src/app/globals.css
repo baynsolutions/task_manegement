@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/cormorant-garamond";
+
+:root {
+  /* Self-hosted variable fonts — bundled at build, zero runtime network. */
+  --font-outfit: "Outfit Variable", system-ui, sans-serif;
+  --font-cormorant: "Cormorant Garamond Variable", Georgia, serif;
+  --font-geist-mono: ui-monospace, "Cascadia Code", "Segoe UI Mono", Consolas,
+    monospace;
+
+  /* MESSI PRINTING PRESS — ink · gold · white */
+  --background: #ffffff;
+  --foreground: #0a1628;
+  --ink: #0a1628;
+  --ink-soft: #152238;
+  --ink-muted: #3d4f6a;
+  --brand: #e8b923;
+  --brand-dark: #c99a12;
+  --brand-soft: #fff6d6;
+  --brand-border: #e8d48a;
+  --surface: #ffffff;
+  --surface-muted: #f7f8fa;
+  --line: #e4e8ef;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --font-sans: var(--font-outfit);
+  --font-display: var(--font-cormorant);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+}
+
+/* Soft paper grain — expensive print feel without heavy assets */
+.bg-atelier {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 10% -10%, rgba(232, 185, 35, 0.18), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(10, 22, 40, 0.06), transparent 50%),
+    linear-gradient(180deg, #ffffff 0%, #fafbfd 100%);
+}
+
+.bg-ink-atelier {
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(ellipse 70% 60% at 20% 20%, rgba(232, 185, 35, 0.22), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 90% 80%, rgba(255, 255, 255, 0.05), transparent 50%),
+    linear-gradient(160deg, #0a1628 0%, #152238 55%, #0a1628 100%);
+}
+
+@keyframes messi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes messi-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-messi-rise {
+  animation: messi-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-messi-rise-delay {
+  animation: messi-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.animate-messi-draw {
+  transform-origin: left center;
+  animation: messi-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}

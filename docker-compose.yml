@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: printpress-postgres
+    restart: unless-stopped
+    ports:
+      # 5434 avoids clashing with a local Postgres that already owns 5433
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: printpress
+      POSTGRES_PASSWORD: printpress
+      POSTGRES_DB: printpress_ems
+    volumes:
+      - printpress_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U printpress -d printpress_ems"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: printpress-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - printpress_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  printpress_pg_data:
+  printpress_redis_data:

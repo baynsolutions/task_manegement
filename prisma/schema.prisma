@@ -1,0 +1,180 @@
+// Print Press EMS — Prisma schema
+// Roles: SUPER_ADMIN (global) | ADMIN (branch) | EMPLOYEE (branch operator/designer)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EMPLOYEE
+}
+
+enum TaskStatus {
+  PENDING
+  ACCEPTED
+  IN_PROGRESS
+  DONE
+}
+
+model Branch {
+  id       String  @id @default(cuid())
+  name     String
+  location String
+  users    User[]
+  tasks    Task[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("branches")
+}
+
+model User {
+  id           String  @id @default(cuid())
+  name         String
+  email        String  @unique
+  passwordHash String  @map("password_hash")
+  role         Role
+  /// Null only for SUPER_ADMIN (global). Required for ADMIN and EMPLOYEE.
+  branchId     String? @map("branch_id")
+  branch       Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  isActive     Boolean @default(true) @map("is_active")
+
+  /// Personal profile (editable by the person themselves).
+  phone     String? @map("phone")
+  jobTitle  String? @map("job_title")
+  bio       String? @map("bio")
+  avatarUrl String? @map("avatar_url")
+
+  createdTasks  Task[]         @relation("TaskCreatedBy")
+  assignedTasks Task[]         @relation("TaskAssignedTo")
+  ratedTasks    Task[]         @relation("TaskRatedBy")
+  editedTasks   Task[]         @relation("TaskEditedBy")
+  sentMessages  Message[]      @relation("MessageSender")
+  receivedMessages Message[]   @relation("MessageReceiver")
+  notifications Notification[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([branchId])
+  @@index([role])
+  @@map("users")
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  title        String
+  /// Print specs and job details
+  description  String
+  createdAt    DateTime   @default(now()) @map("created_at")
+  deadline     DateTime
+  /// Halfway point between createdAt and deadline (used for BullMQ midpoint alerts)
+  midpointTime DateTime   @map("midpoint_time")
+  status       TaskStatus @default(PENDING)
+
+  assignedToId String @map("assigned_to_id")
+  assignedTo   User   @relation("TaskAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+
+  createdById String @map("created_by_id")
+  createdBy   User   @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  branchId String @map("branch_id")
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  /// Set when the job first reaches DONE; used for on-time performance.
+  completedAt DateTime? @map("completed_at")
+
+  /// Quality rating (1-5) given by a manager/super admin after completion.
+  rating     Int?      @map("rating")
+  ratingNote String?   @map("rating_note")
+  ratedById  String?   @map("rated_by_id")
+  ratedBy    User?     @relation("TaskRatedBy", fields: [ratedById], references: [id], onDelete: SetNull)
+  ratedAt    DateTime? @map("rated_at")
+
+  /// Who last corrected this job (edit / reassignment) — for trust & conflict trails.
+  editedById String? @map("edited_by_id")
+  editedBy   User?   @relation("TaskEditedBy", fields: [editedById], references: [id], onDelete: SetNull)
+  /// When job details were last corrected (separate from status bumps on updatedAt).
+  editedAt   DateTime? @map("edited_at")
+
+  messages Message[]
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([branchId])
+  @@index([assignedToId])
+  @@index([createdById])
+  @@index([editedById])
+  @@index([status])
+  @@index([deadline])
+  @@index([rating])
+  @@map("tasks")
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderId   String   @map("sender_id")
+  sender     User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String   @map("receiver_id")
+  receiver   User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  content    String
+  timestamp  DateTime @default(now())
+  /// Set when the receiver has read the message (null = unread).
+  readAt     DateTime? @map("read_at")
+  /// Optional link so print-job discussion stays on one thread
+  taskId     String?  @map("task_id")
+  task       Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([receiverId, readAt])
+  @@index([taskId])
+  @@index([timestamp])
+  @@map("messages")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  isRead    Boolean  @default(false) @map("is_read")
+  timestamp DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@index([timestamp])
+  @@map("notifications")
+}
+
+/// Singleton brand / UI settings (id is always "default").
+model AppSettings {
+  id String @id @default("default")
+
+  /// Short brand wordmark (e.g. MESSI)
+  brandName     String @default("MESSI") @map("brand_name")
+  /// Secondary line under the wordmark
+  brandTagline  String @default("Printing Press") @map("brand_tagline")
+
+  /// Deep ink (primary dark)
+  colorInk      String @default("#0A1628") @map("color_ink")
+  /// Soft ink for hover surfaces
+  colorInkSoft  String @default("#152238") @map("color_ink_soft")
+  /// Gold / accent
+  colorBrand    String @default("#E8B923") @map("color_brand")
+  /// Darker gold for hover
+  colorBrandDark String @default("#C99A12") @map("color_brand_dark")
+
+  /// Optional custom logo image path (e.g. /uploads/brand/logo.png)
+  logoUrl String? @map("logo_url")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
