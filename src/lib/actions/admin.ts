@@ -278,7 +278,7 @@ export async function updateBrandSettingsAction(
     update: parsed.data,
   });
 
-  revalidateTag(BRAND_CACHE_TAG);
+  revalidateTag(BRAND_CACHE_TAG, "route");
   revalidatePath("/", "layout");
   revalidatePath("/dashboard/super-admin");
   revalidatePath("/dashboard/super-admin/settings");
@@ -319,7 +319,7 @@ export async function uploadBrandLogoAction(
 
   await removePublicUpload(existing?.logoUrl);
 
-  revalidateTag(BRAND_CACHE_TAG);
+  revalidateTag(BRAND_CACHE_TAG, "route");
   revalidatePath("/", "layout");
   revalidatePath("/dashboard/super-admin/settings");
   revalidatePath("/login");
@@ -348,7 +348,7 @@ export async function clearBrandLogoAction(
 
   await removePublicUpload(existing?.logoUrl);
 
-  revalidateTag(BRAND_CACHE_TAG);
+  revalidateTag(BRAND_CACHE_TAG, "route");
   revalidatePath("/", "layout");
   revalidatePath("/dashboard/super-admin/settings");
   revalidatePath("/login");
