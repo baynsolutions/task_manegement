@@ -1,6 +1,7 @@
 "use server";
 
 import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
 import { loginSchema } from "@/lib/validators/auth";
 
@@ -22,23 +23,28 @@ export async function loginAction(
   }
 
   try {
-    await signIn("credentials", {
+    const result = await signIn("credentials", {
       email: parsed.data.email,
       password: parsed.data.password,
-      // Role-specific routing happens at /dashboard
-      redirectTo: "/dashboard",
+      // Avoid Auth.js HTTP redirects — they break useActionState / RSC.
+      redirect: false,
     });
+
+    if (result?.error) {
+      return { error: "Invalid email or password" };
+    }
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: "Invalid email or password" };
     }
-    // Successful sign-in throws a NEXT_REDIRECT — rethrow it
     throw error;
   }
 
-  return {};
+  // Next.js redirect (outside try/catch) so the server action client handles it.
+  redirect("/dashboard");
 }
 
 export async function logoutAction() {
-  await signOut({ redirectTo: "/login" });
+  await signOut({ redirect: false });
+  redirect("/login");
 }

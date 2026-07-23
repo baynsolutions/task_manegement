@@ -44,9 +44,12 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const isLogin = pathname.startsWith("/login");
       const isDashboard = pathname.startsWith("/dashboard");
+      // Plain Response.redirect breaks Server Action POSTs (RSC flight).
+      const isServerAction = request.headers.has("next-action");
 
       if (isLogin) {
         if (isLoggedIn && auth.user?.role) {
+          if (isServerAction) return true;
           return Response.redirect(
             new URL(
               dashboardPathForRole(auth.user.role),
@@ -62,6 +65,7 @@ export const authConfig = {
 
       const requiredRole = roleFromDashboardPath(pathname);
       if (requiredRole && auth.user.role !== requiredRole) {
+        if (isServerAction) return true;
         return Response.redirect(
           new URL(
             dashboardPathForRole(auth.user.role),
