@@ -1,13 +1,13 @@
 import { LoginForm } from "@/components/login-form";
 import { BrandLogo } from "@/components/brand-logo";
 import { auth } from "@/lib/auth";
-import { dashboardPathForRole } from "@/lib/routes";
+import { dashboardPathForRole, isRoleName } from "@/lib/routes";
 import { getBrandSettings } from "@/lib/queries/settings";
 import { redirect } from "next/navigation";
 
 export default async function LoginPage() {
   const session = await auth();
-  if (session?.user?.role) {
+  if (isRoleName(session?.user?.role)) {
     redirect(dashboardPathForRole(session.user.role));
   }
   const brand = await getBrandSettings();

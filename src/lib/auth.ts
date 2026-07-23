@@ -8,6 +8,10 @@ import { loginSchema } from "@/lib/validators/auth";
 
 /** How often JWT claims are re-checked against the database. */
 const JWT_REVALIDATE_MS = 60_000;
+/** After a DB failure, wait before retrying (avoids blocking every request). */
+const JWT_REVALIDATE_BACKOFF_MS = 120_000;
+
+let lastDbFailureAt = 0;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -64,6 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.picture = user.image;
         token.name = user.name;
         token.lastValidated = Date.now();
+        lastDbFailureAt = 0;
         return token;
       }
 
@@ -78,26 +83,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         typeof token.lastValidated === "number" ? token.lastValidated : 0;
       if (Date.now() - last < JWT_REVALIDATE_MS) return token;
 
-      const dbUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          role: true,
-          branchId: true,
-          isActive: true,
-          avatarUrl: true,
-          name: true,
-        },
-      });
-
-      if (!dbUser || !dbUser.isActive) {
-        return {};
+      // Circuit breaker: don't block page renders while Neon is down/slow.
+      if (Date.now() - lastDbFailureAt < JWT_REVALIDATE_BACKOFF_MS) {
+        return token;
       }
 
-      token.role = dbUser.role as RoleName;
-      token.branchId = dbUser.branchId;
-      token.picture = dbUser.avatarUrl ?? undefined;
-      token.name = dbUser.name;
-      token.lastValidated = Date.now();
+      try {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            role: true,
+            branchId: true,
+            isActive: true,
+            avatarUrl: true,
+            name: true,
+          },
+        });
+
+        if (!dbUser || !dbUser.isActive) {
+          return {};
+        }
+
+        token.role = dbUser.role as RoleName;
+        token.branchId = dbUser.branchId;
+        token.picture = dbUser.avatarUrl ?? undefined;
+        token.name = dbUser.name;
+        token.lastValidated = Date.now();
+        lastDbFailureAt = 0;
+      } catch (err) {
+        lastDbFailureAt = Date.now();
+        console.error(
+          "[auth] JWT revalidate skipped (database unreachable):",
+          err instanceof Error ? err.message : err,
+        );
+      }
       return token;
     },
   },
