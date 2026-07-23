@@ -63,6 +63,7 @@ export default async function SuperAdminDashboardPage() {
       role={session.user.role}
       userName={session.user.name ?? "Super Admin"}
       userEmail={session.user.email ?? ""}
+      avatarUrl={session.user.image}
       wide
     >
       <div className="space-y-8">

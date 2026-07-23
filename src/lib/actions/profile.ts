@@ -84,9 +84,11 @@ export async function uploadAvatarAction(
 }
 
 export async function clearAvatarAction(
-  _prev: ProfileActionResult,
-  _formData: FormData,
+  prev: ProfileActionResult,
+  formData: FormData,
 ): Promise<ProfileActionResult> {
+  void prev;
+  void formData;
   const session = await auth();
   if (!session?.user?.id) {
     return { ok: false, error: "Not authenticated" };

@@ -91,6 +91,12 @@ async function main() {
     },
   });
 
+  await prisma.appSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: { id: "default" },
+  });
+
   console.log("Seed complete.");
   console.log("Demo password for all users: password123");
 }

@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import type { RoleName } from "@/lib/domain";
 import { loginSchema } from "@/lib/validators/auth";
 
+/** How often JWT claims are re-checked against the database. */
+const JWT_REVALIDATE_MS = 60_000;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   secret: process.env.AUTH_SECRET,
@@ -21,7 +24,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const email = parsed.data.email.toLowerCase().trim();
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+          where: { email },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            passwordHash: true,
+            role: true,
+            branchId: true,
+            isActive: true,
+            avatarUrl: true,
+          },
+        });
 
         if (!user || !user.isActive) return null;
 
@@ -39,4 +54,51 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt({ token, user, trigger, session }) {
+      if (user) {
+        token.id = user.id!;
+        token.role = user.role;
+        token.branchId = user.branchId;
+        token.picture = user.image;
+        token.name = user.name;
+        token.lastValidated = Date.now();
+        return token;
+      }
+
+      if (trigger === "update" && session && "image" in session) {
+        token.picture = session.image as string | undefined;
+      }
+
+      const userId = token.id as string | undefined;
+      if (!userId) return token;
+
+      const last =
+        typeof token.lastValidated === "number" ? token.lastValidated : 0;
+      if (Date.now() - last < JWT_REVALIDATE_MS) return token;
+
+      const dbUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          role: true,
+          branchId: true,
+          isActive: true,
+          avatarUrl: true,
+          name: true,
+        },
+      });
+
+      if (!dbUser || !dbUser.isActive) {
+        return {};
+      }
+
+      token.role = dbUser.role as RoleName;
+      token.branchId = dbUser.branchId;
+      token.picture = dbUser.avatarUrl ?? undefined;
+      token.name = dbUser.name;
+      token.lastValidated = Date.now();
+      return token;
+    },
+  },
 });

@@ -1,3 +1,4 @@
+import { AuthSessionProvider } from "@/components/auth-session-provider";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { requireSession } from "@/lib/auth-guards";
@@ -41,6 +42,7 @@ export default async function ProfilePage() {
       role={role}
       userName={user.name}
       userEmail={user.email}
+      avatarUrl={user.avatarUrl}
       branchLabel={branchLabel}
     >
       <div className="space-y-4">
@@ -48,18 +50,20 @@ export default async function ProfilePage() {
           Keep your details current so managers and teammates know who they are
           working with.
         </p>
-        <ProfileForm
-          user={{
-            name: user.name,
-            email: user.email,
-            phone: user.phone,
-            jobTitle: user.jobTitle,
-            bio: user.bio,
-            avatarUrl: user.avatarUrl,
-            roleLabel: ROLE_LABELS[role],
-            branchLabel,
-          }}
-        />
+        <AuthSessionProvider>
+          <ProfileForm
+            user={{
+              name: user.name,
+              email: user.email,
+              phone: user.phone,
+              jobTitle: user.jobTitle,
+              bio: user.bio,
+              avatarUrl: user.avatarUrl,
+              roleLabel: ROLE_LABELS[role],
+              branchLabel,
+            }}
+          />
+        </AuthSessionProvider>
       </div>
     </DashboardShell>
   );

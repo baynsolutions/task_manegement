@@ -80,12 +80,18 @@ export async function createUserAction(
 
   const { name, email, password, role, branchId } = parsed.data;
 
-  const branch = await prisma.branch.findUnique({ where: { id: branchId } });
+  const branch = await prisma.branch.findUnique({
+    where: { id: branchId },
+    select: { id: true },
+  });
   if (!branch) {
     return { ok: false, error: "Selected branch does not exist" };
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
   if (existing) {
     return { ok: false, error: "A user with that email already exists" };
   }
@@ -328,9 +334,11 @@ export async function uploadBrandLogoAction(
 
 /** Super Admin clears the custom logo (back to monogram). */
 export async function clearBrandLogoAction(
-  _prev: AdminActionResult,
-  _formData: FormData,
+  prev: AdminActionResult,
+  formData: FormData,
 ): Promise<AdminActionResult> {
+  void prev;
+  void formData;
   if (!(await requireOrgManager())) {
     return { ok: false, error: "Only the Super Admin can edit the logo" };
   }

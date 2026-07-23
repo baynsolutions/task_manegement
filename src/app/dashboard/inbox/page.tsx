@@ -37,6 +37,7 @@ export default async function InboxPage() {
       role={session.user.role}
       userName={session.user.name ?? ""}
       userEmail={session.user.email ?? ""}
+      avatarUrl={session.user.image}
       branchLabel={branch?.name ?? null}
       wide
     >

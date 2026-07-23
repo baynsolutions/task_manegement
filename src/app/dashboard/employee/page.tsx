@@ -17,7 +17,10 @@ export default async function EmployeeDashboardPage() {
   };
 
   const branch = actor.branchId
-    ? await prisma.branch.findUnique({ where: { id: actor.branchId } })
+    ? await prisma.branch.findUnique({
+        where: { id: actor.branchId },
+        select: { name: true, location: true },
+      })
     : null;
 
   const [tasks, leaderboard] = await Promise.all([
@@ -35,6 +38,7 @@ export default async function EmployeeDashboardPage() {
       role={session.user.role}
       userName={session.user.name ?? "Employee"}
       userEmail={session.user.email ?? ""}
+      avatarUrl={session.user.image}
       branchLabel={branch ? `${branch.name} (${branch.location})` : null}
       wide
     >

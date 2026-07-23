@@ -6,7 +6,6 @@ import { InboxButton } from "@/components/inbox-button";
 import { BrandLogo } from "@/components/brand-logo";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { getBrandSettings } from "@/lib/queries/settings";
-import { auth } from "@/lib/auth";
 
 const ROLE_LABELS: Record<RoleName, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -19,6 +18,7 @@ type DashboardShellProps = {
   role: RoleName;
   userName: string;
   userEmail: string;
+  avatarUrl?: string | null;
   branchLabel?: string | null;
   wide?: boolean;
   children?: React.ReactNode;
@@ -29,12 +29,12 @@ export async function DashboardShell({
   role,
   userName,
   userEmail,
+  avatarUrl = null,
   branchLabel,
   wide = false,
   children,
 }: DashboardShellProps) {
-  const [brand, session] = await Promise.all([getBrandSettings(), auth()]);
-  const avatarUrl = session?.user?.image ?? null;
+  const brand = await getBrandSettings();
 
   const maxWidth = wide ? "max-w-7xl" : "max-w-5xl";
   return (

@@ -17,7 +17,6 @@ import {
 import { computeMidpointTime, type TaskStatusName } from "@/lib/domain";
 import {
   createTaskSchema,
-  setTaskStatusSchema,
   advanceTaskSchema,
   revertTaskSchema,
   rateTaskSchema,
@@ -114,10 +113,7 @@ export async function createTaskAction(
   return { ok: true };
 }
 
-async function transitionTo(
-  taskId: string,
-  nextStatus: TaskStatusName,
-): Promise<ActionResult> {
+async function transitionTo(taskId: string): Promise<ActionResult> {
   const actor = await getActor();
   if (!actor) return { ok: false, error: "Not authenticated" };
 
@@ -133,6 +129,9 @@ async function transitionTo(
     },
   });
   if (!task) return { ok: false, error: "Task not found" };
+
+  const nextStatus = nextStatusFor(task.status as TaskStatusName);
+  if (!nextStatus) return { ok: false, error: "Task is already complete" };
 
   if (
     !canTransition(
@@ -173,10 +172,7 @@ async function transitionTo(
 }
 
 /** Move a task one step back — a correction, assignee-only. */
-async function revertTo(
-  taskId: string,
-  prevStatus: TaskStatusName,
-): Promise<ActionResult> {
+async function revertTo(taskId: string): Promise<ActionResult> {
   const actor = await getActor();
   if (!actor) return { ok: false, error: "Not authenticated" };
 
@@ -192,6 +188,11 @@ async function revertTo(
     },
   });
   if (!task) return { ok: false, error: "Task not found" };
+
+  const prevStatus = prevStatusFor(task.status as TaskStatusName);
+  if (!prevStatus) {
+    return { ok: false, error: "This task can't be moved back" };
+  }
 
   if (
     !canRevert(
@@ -250,16 +251,7 @@ export async function advanceTaskAction(
   });
   if (!parsed.success) return { ok: false, error: "Invalid task" };
 
-  const task = await prisma.task.findUnique({
-    where: { id: parsed.data.taskId },
-    select: { status: true },
-  });
-  if (!task) return { ok: false, error: "Task not found" };
-
-  const next = nextStatusFor(task.status as TaskStatusName);
-  if (!next) return { ok: false, error: "Task is already complete" };
-
-  return transitionTo(parsed.data.taskId, next);
+  return transitionTo(parsed.data.taskId);
 }
 
 /** Move a task one step back along the lifecycle (assignee correction). */
@@ -272,16 +264,7 @@ export async function revertTaskAction(
   });
   if (!parsed.success) return { ok: false, error: "Invalid task" };
 
-  const task = await prisma.task.findUnique({
-    where: { id: parsed.data.taskId },
-    select: { status: true },
-  });
-  if (!task) return { ok: false, error: "Task not found" };
-
-  const prev = prevStatusFor(task.status as TaskStatusName);
-  if (!prev) return { ok: false, error: "This task can't be moved back" };
-
-  return revertTo(parsed.data.taskId, prev);
+  return revertTo(parsed.data.taskId);
 }
 
 /** Rate the quality of a completed job (manager / super admin). */
@@ -448,18 +431,4 @@ export async function deleteTaskAction(
 
   revalidateDashboards();
   return { ok: true };
-}
-
-/** Explicit status set (validated against strict single-step rule in authz). */
-export async function setTaskStatusAction(
-  _prev: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  const parsed = setTaskStatusSchema.safeParse({
-    taskId: formData.get("taskId"),
-    status: formData.get("status"),
-  });
-  if (!parsed.success) return { ok: false, error: "Invalid input" };
-
-  return transitionTo(parsed.data.taskId, parsed.data.status);
 }

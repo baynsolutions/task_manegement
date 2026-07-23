@@ -70,6 +70,7 @@ export default async function PersonProfilePage({
       role={actor.role}
       userName={session.user.name ?? "User"}
       userEmail={session.user.email ?? ""}
+      avatarUrl={session.user.image}
       wide
     >
       <div className="mx-auto max-w-xl space-y-5">

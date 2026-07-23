@@ -19,6 +19,7 @@ export default async function SuperAdminSettingsPage() {
       role={session.user.role}
       userName={session.user.name ?? "Super Admin"}
       userEmail={session.user.email ?? ""}
+      avatarUrl={session.user.image}
       wide
     >
       <div className="space-y-8">
@@ -42,7 +43,10 @@ export default async function SuperAdminSettingsPage() {
           <p className="mb-5 text-sm text-zinc-600">
             Changes apply to the logo, buttons, and accent colors everywhere.
           </p>
-          <BrandSettingsForm settings={settings} />
+          <BrandSettingsForm
+            key={`${settings.brandName}-${settings.logoUrl ?? "none"}-${settings.colorBrand}`}
+            settings={settings}
+          />
         </section>
 
         <section className="space-y-4">

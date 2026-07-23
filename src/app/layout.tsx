@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Providers } from "@/components/providers";
 import { BrandTheme } from "@/components/brand-theme";
 import "./globals.css";
@@ -17,7 +18,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
-        <BrandTheme />
+        <Suspense fallback={null}>
+          <BrandTheme />
+        </Suspense>
         <Providers>{children}</Providers>
       </body>
     </html>

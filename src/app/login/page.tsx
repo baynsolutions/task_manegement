@@ -64,14 +64,17 @@ export default async function LoginPage() {
             <LoginForm />
           </div>
 
-          <div className="rounded-xl border border-brand-border/60 bg-brand-soft/50 px-4 py-3 text-xs text-ink-muted">
-            <p className="font-semibold text-ink">Demo accounts</p>
-            <ul className="mt-1.5 space-y-0.5 font-mono text-[11px]">
-              <li>super@printpress.local / password123</li>
-              <li>admin.downtown@printpress.local / password123</li>
-              <li>operator.downtown@printpress.local / password123</li>
-            </ul>
-          </div>
+          {process.env.NODE_ENV !== "production" ||
+          process.env.SHOW_DEMO_ACCOUNTS === "1" ? (
+            <div className="rounded-xl border border-brand-border/60 bg-brand-soft/50 px-4 py-3 text-xs text-ink-muted">
+              <p className="font-semibold text-ink">Demo accounts</p>
+              <ul className="mt-1.5 space-y-0.5 font-mono text-[11px]">
+                <li>super@printpress.local / password123</li>
+                <li>admin.downtown@printpress.local / password123</li>
+                <li>operator.downtown@printpress.local / password123</li>
+              </ul>
+            </div>
+          ) : null}
         </div>
       </section>
     </main>

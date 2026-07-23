@@ -27,11 +27,6 @@ export const revertTaskSchema = z.object({
   taskId: z.string().min(1),
 });
 
-export const setTaskStatusSchema = z.object({
-  taskId: z.string().min(1),
-  status: z.enum(["PENDING", "ACCEPTED", "IN_PROGRESS", "DONE"]),
-});
-
 export const rateTaskSchema = z.object({
   taskId: z.string().min(1),
   rating: z.coerce

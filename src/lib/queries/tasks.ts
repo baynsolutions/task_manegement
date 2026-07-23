@@ -4,7 +4,18 @@ import type { TaskStatusName } from "@/lib/domain";
 import type { TaskView } from "@/lib/task-ui";
 
 /** Lean selects — only fields the boards/tables actually render. */
-const taskInclude = {
+const taskSelect = {
+  id: true,
+  title: true,
+  description: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  deadline: true,
+  completedAt: true,
+  rating: true,
+  ratingNote: true,
+  editedAt: true,
   assignedTo: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
   editedBy: { select: { id: true, name: true } },
@@ -20,7 +31,7 @@ export type TaskWithRelations = Awaited<
 export async function getTasksForActor(actor: SessionActor) {
   if (actor.role === "SUPER_ADMIN") {
     return prisma.task.findMany({
-      include: taskInclude,
+      select: taskSelect,
       orderBy: [{ status: "asc" }, { deadline: "asc" }],
     });
   }
@@ -29,14 +40,14 @@ export async function getTasksForActor(actor: SessionActor) {
     if (!actor.branchId) return [];
     return prisma.task.findMany({
       where: { branchId: actor.branchId },
-      include: taskInclude,
+      select: taskSelect,
       orderBy: [{ status: "asc" }, { deadline: "asc" }],
     });
   }
 
   return prisma.task.findMany({
     where: { assignedToId: actor.id },
-    include: taskInclude,
+    select: taskSelect,
     orderBy: [{ status: "asc" }, { deadline: "asc" }],
   });
 }

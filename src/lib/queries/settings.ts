@@ -12,10 +12,19 @@ export { DEFAULT_BRAND } from "@/lib/brand";
 
 async function loadBrandSettings(): Promise<BrandSettings> {
   try {
-    let row = await prisma.appSettings.findUnique({ where: { id: "default" } });
-    if (!row) {
-      row = await prisma.appSettings.create({ data: { id: "default" } });
-    }
+    const row = await prisma.appSettings.findUnique({
+      where: { id: "default" },
+      select: {
+        brandName: true,
+        brandTagline: true,
+        colorInk: true,
+        colorInkSoft: true,
+        colorBrand: true,
+        colorBrandDark: true,
+        logoUrl: true,
+      },
+    });
+    if (!row) return DEFAULT_BRAND;
     return {
       brandName: row.brandName,
       brandTagline: row.brandTagline,

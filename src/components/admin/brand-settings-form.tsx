@@ -29,26 +29,32 @@ const COLORS: ColorField[] = [
 ];
 
 export function BrandSettingsForm({ settings }: { settings: BrandSettings }) {
+  const [draft, setDraft] = useState(settings);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const submittedRef = useRef(false);
+
   const [state, action, pending] = useActionState(
     updateBrandSettingsAction,
     initial,
   );
   const [logoState, logoAction, logoPending] = useActionState(
-    uploadBrandLogoAction,
+    async (prev: AdminActionResult, formData: FormData) => {
+      const result = await uploadBrandLogoAction(prev, formData);
+      if (result.ok) {
+        setPreviewUrl((url) => {
+          if (url) URL.revokeObjectURL(url);
+          return null;
+        });
+      }
+      return result;
+    },
     initial,
   );
   const [clearState, clearAction, clearPending] = useActionState(
     clearBrandLogoAction,
     initial,
   );
-  const [draft, setDraft] = useState(settings);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const submittedRef = useRef(false);
-
-  useEffect(() => {
-    setDraft(settings);
-  }, [settings]);
 
   useEffect(() => {
     if (submittedRef.current && !pending && state.ok && !state.error) {
@@ -56,12 +62,6 @@ export function BrandSettingsForm({ settings }: { settings: BrandSettings }) {
       submittedRef.current = false;
     }
   }, [pending, state]);
-
-  useEffect(() => {
-    if (!logoPending && logoState.ok && !logoState.error) {
-      setPreviewUrl(null);
-    }
-  }, [logoPending, logoState]);
 
   useEffect(() => {
     return () => {
