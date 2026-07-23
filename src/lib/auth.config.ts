@@ -1,13 +1,14 @@
 import type { NextAuthConfig } from "next-auth";
 import {
   dashboardPathForRole,
+  isRoleName,
   roleFromDashboardPath,
 } from "@/lib/routes";
 import type { RoleName } from "@/lib/domain";
 
 /**
  * Edge-compatible Auth.js config (no Prisma / Node-only imports).
- * Used by middleware. Credentials provider is added in auth.ts (Node).
+ * Used by proxy.ts. Credentials provider is added in auth.ts (Node).
  */
 export const authConfig = {
   providers: [],
@@ -41,32 +42,28 @@ export const authConfig = {
     },
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
-      const isLoggedIn = !!auth?.user;
+      const isLoggedIn = !!auth?.user?.id;
+      const role = auth?.user?.role;
+      const hasRole = isRoleName(role);
       const isLogin = pathname.startsWith("/login");
       const isDashboard = pathname.startsWith("/dashboard");
 
       if (isLogin) {
-        if (isLoggedIn && auth.user?.role) {
+        if (isLoggedIn && hasRole) {
           return Response.redirect(
-            new URL(
-              dashboardPathForRole(auth.user.role),
-              request.nextUrl.origin,
-            ),
+            new URL(dashboardPathForRole(role), request.nextUrl.origin),
           );
         }
         return true;
       }
 
       if (!isDashboard) return true;
-      if (!isLoggedIn || !auth.user?.role) return false;
+      if (!isLoggedIn || !hasRole) return false;
 
       const requiredRole = roleFromDashboardPath(pathname);
-      if (requiredRole && auth.user.role !== requiredRole) {
+      if (requiredRole && role !== requiredRole) {
         return Response.redirect(
-          new URL(
-            dashboardPathForRole(auth.user.role),
-            request.nextUrl.origin,
-          ),
+          new URL(dashboardPathForRole(role), request.nextUrl.origin),
         );
       }
 

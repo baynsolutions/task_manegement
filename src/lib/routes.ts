@@ -6,8 +6,14 @@ export const DASHBOARD_PATHS: Record<RoleName, string> = {
   EMPLOYEE: "/dashboard/employee",
 };
 
+export function isRoleName(value: unknown): value is RoleName {
+  return (
+    value === "SUPER_ADMIN" || value === "ADMIN" || value === "EMPLOYEE"
+  );
+}
+
 export function dashboardPathForRole(role: RoleName): string {
-  return DASHBOARD_PATHS[role];
+  return DASHBOARD_PATHS[role] ?? "/login";
 }
 
 export function roleFromDashboardPath(pathname: string): RoleName | null {

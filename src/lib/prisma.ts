@@ -15,13 +15,15 @@ function createPrismaClient() {
   }
 
   // Shared pool — caps open sockets so Next + worker don't exhaust Postgres.
-    const pool =
+  // Neon serverless can take >5s to wake from idle; keep timeout generous.
+  const pool =
     globalForPrisma.pgPool ??
     new Pool({
       connectionString,
-      max: 8,
-      idleTimeoutMillis: 20_000,
-      connectionTimeoutMillis: 5_000,
+      max: 3,
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
+      keepAlive: true,
     });
   globalForPrisma.pgPool = pool;
 
